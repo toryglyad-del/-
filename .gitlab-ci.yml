@@ -1,0 +1,64 @@
+
+# Пример .gitlab-ci.yml для автоматизации сборки, тестов и отчёта с кэшированием
+stages:
+  - build
+  - unit_test
+  - integration_test
+  - coverage_report
+
+variables:
+  CACHE_PATH: .cache/pip  # пример для Python pip, можно заменить
+
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - ${CACHE_PATH}
+
+build:
+  stage: build
+  script:
+    - echo "Сборка проекта"
+    - ./build_script.sh  # заменить на команду сборки вашего проекта
+  cache:
+    paths:
+      - ${CACHE_PATH}
+
+unit_tests:
+  stage: unit_test
+  script:
+    - echo "Запуск модульных тестов"
+    - ./run_unit_tests.sh  # заменить на ваши тесты
+  cache:
+    paths:
+      - ${CACHE_PATH}
+  artifacts:
+    when: always
+    reports:
+      junit: reports/unit_tests.xml
+  allow_failure: false
+
+integration_tests:
+  stage: integration_test
+  script:
+    - echo "Запуск интеграционных тестов"
+    - ./run_integration_tests.sh  # заменить на ваши интеграционные тесты
+  dependencies:
+    - unit_tests
+  cache:
+    paths:
+      - ${CACHE_PATH}
+  when: on_success
+
+coverage:
+  stage: coverage_report
+  script:
+    - echo "Генерация отчёта о покрытии"
+    - ./generate_coverage.sh  # заменить на ваш скрипт отчёта
+  dependencies:
+    - unit_tests
+  cache:
+    paths:
+      - ${CACHE_PATH}
+  artifacts:
+    reports:
+      cobertura: coverage.xml
